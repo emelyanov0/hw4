@@ -1,0 +1,35 @@
+#cloud-config
+users:
+  - name: ubuntu
+    groups: sudo
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_key}
+
+ssh_pwauth: false
+
+write_files:
+  - path: /var/www/html/index.html
+    permissions: '0644'
+    content: |
+      Hello from ${vm_name}
+
+  - path: /etc/systemd/system/http-server.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=HTTP Server
+      After=network.target
+
+      [Service]
+      User=nobody
+      ExecStart=/usr/bin/python3 -m http.server 8080 --bind 0.0.0.0 --directory /var/www/html
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now http-server.service
